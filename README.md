@@ -131,8 +131,14 @@ python build.py FPUPDATE.DAT路径 -o dist
 - [`docs/REVERSE_ENGINEERING.md`](docs/REVERSE_ENGINEERING.md) — Detailed technical writeup of every patched subsystem and address in X100F `v2.12`.
 - [`third_party/fujimod-recovery/`](third_party/fujimod-recovery/ATTRIBUTION.md) — Upstream GPL-2.0 X100F `v2.12` recipe, LED proofs, and tiny ARM32 preload/LED stubs from `justjake/fujimod`.
 
+## Contributors & Acknowledgments / 贡献者与致谢
+
+- **Contributors / 贡献者**:
+  - **[@LUJUNRU123456](https://github.com/LUJUNRU123456)** — Project initiator, product direction & real-camera hardware verification on Fujifilm X100F (`v2.12`). / 项目发起、需求定义与富士 X100F 真机多轮实拍验证。
+  - **Antigravity (Google DeepMind)** — ARMv7-A / VFPv3 firmware reverse engineering, declarative patch synthesis, static verification & tooling. / 固件逆向分析、补丁编写、静态反汇编校验与一键构建工具开发。
+- **Acknowledgments / 致谢**: Built upon the foundational SD-card recovery research and open-source specifications of **[FujiMod](https://github.com/justjake/fujimod)** (`justjake/fujimod`) and the **[FujiHack](https://fujihack.org/)** community.
+
 ## Disclaimer & License / 免责声明与开源协议
 
 - **Disclaimer**: Provided "AS IS" without warranty of any kind. While SD-card RAM boot performs zero writes to internal flash, you use custom firmware tools at your own risk.
 - **License**: Distributed under the **GNU General Public License v2.0 (GPL-2.0)** — see [`LICENSE`](LICENSE).
-- **Acknowledgments**: Built upon the foundational SD-card recovery research and open-source specifications of **[FujiMod](https://github.com/justjake/fujimod)** (`justjake/fujimod`) and the **[FujiHack](https://fujihack.org/)** community.
