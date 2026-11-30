@@ -1,0 +1,285 @@
+{
+  "recipes": [
+    {
+      "firmware_id": "x100f-212",
+      "source_size": 53544672,
+      "source_sha256": "c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89",
+      "update_filename": "FPUPDATE.DAT",
+      "generation": "xpp",
+      "plan": {
+        "size": 44969984,
+        "entry": 0,
+        "regions": [
+          {
+            "name": "loader",
+            "address": 0,
+            "source": {
+              "dat_offset": 131676,
+              "size": 262144,
+              "compression": "raw",
+              "decoded_size": 262144,
+              "sha256": "def96ff1b2984c1a5a38cbdffc0984ef2c674d47d50632a913d1c953bfccaf3e"
+            }
+          },
+          {
+            "name": "section-table",
+            "address": 9764864,
+            "source": {
+              "dat_offset": 1180252,
+              "size": 1024,
+              "compression": "raw",
+              "decoded_size": 1024,
+              "sha256": "9582fa79f9c05261750725caf1f26e02441cae5550fdab949f25c619f13d56ef"
+            }
+          },
+          {
+            "name": "section-0",
+            "address": 262144,
+            "source": {
+              "dat_offset": 393820,
+              "size": 113408,
+              "compression": "raw",
+              "decoded_size": 113408,
+              "sha256": "3721aa21d38ef44caefc320e8c251ff4be12e36258e54dc2b3bae1c95f2af03f"
+            }
+          },
+          {
+            "name": "section-1",
+            "address": 1966080,
+            "source": {
+              "dat_offset": 19333724,
+              "size": 4406416,
+              "compression": "raw",
+              "decoded_size": 4406416,
+              "sha256": "86162b5f00cb8651e9b99846e97a544961f5b2d662ab681c4007fdc51c0ff46f"
+            }
+          },
+          {
+            "name": "section-2",
+            "address": 7274496,
+            "source": {
+              "dat_offset": 25363036,
+              "size": 590640,
+              "compression": "raw",
+              "decoded_size": 590640,
+              "sha256": "1767b5a2896fb32b294c1252b99ac302cb886d71a4c8ae4951114ec45d0af294"
+            }
+          },
+          {
+            "name": "section-3",
+            "address": 9765888,
+            "source": {
+              "dat_offset": 1245788,
+              "size": 236160,
+              "compression": "raw",
+              "decoded_size": 236160,
+              "sha256": "502356c9c66f2b7bcd14aded608cf86b23dedfe02f5487f782e4c2bc3d16d862"
+            }
+          },
+          {
+            "name": "section-4",
+            "address": 10814464,
+            "source": {
+              "dat_offset": 1770076,
+              "size": 236160,
+              "compression": "raw",
+              "decoded_size": 236160,
+              "sha256": "d1e692ef8eb97154863251e5a4861d650f9adcda7c2edb1759243332a7c94a4e"
+            }
+          },
+          {
+            "name": "section-5",
+            "address": 11866112,
+            "source": {
+              "dat_offset": 2294364,
+              "size": 2031616,
+              "compression": "method4",
+              "decoded_size": 4267284,
+              "sha256": "4ec64967516c2a7cb92f13e4ef6c69c3636c55ae7d71afcbeb3f8ca9d70ad1a0"
+            }
+          },
+          {
+            "name": "section-6",
+            "address": 20299776,
+            "source": {
+              "dat_offset": 4325980,
+              "size": 3866624,
+              "compression": "method4",
+              "decoded_size": 6746112,
+              "sha256": "54def9a1e4bfa2f58df117119fab46ea8e45d0ea24a473243cb59441e9ce088c"
+            }
+          },
+          {
+            "name": "section-7",
+            "address": 36675584,
+            "source": {
+              "dat_offset": 8192604,
+              "size": 8294400,
+              "compression": "raw",
+              "decoded_size": 8294400,
+              "sha256": "1fcc6b108314b58298a9ae6107e265dc4da55705ed84b4f4972db3e697e9322c"
+            }
+          }
+        ],
+        "bss": [
+          {
+            "name": "section-0",
+            "address": 375552,
+            "size": 148416
+          },
+          {
+            "name": "section-3",
+            "address": 10002048,
+            "size": 360032
+          },
+          {
+            "name": "section-4",
+            "address": 11050624,
+            "size": 360032
+          },
+          {
+            "name": "section-5",
+            "address": 16134144,
+            "size": 4165632
+          },
+          {
+            "name": "section-6",
+            "address": 27045888,
+            "size": 9629696
+          }
+        ],
+        "edits": [
+          {
+            "address": 1448,
+            "old": 3813867521,
+            "new": 3813867520,
+            "what": "select preloaded data while retaining cold reset mode"
+          },
+          {
+            "address": 1524,
+            "old": 3813867521,
+            "new": 3813867520,
+            "what": "select preloaded data while retaining cold reset mode"
+          },
+          {
+            "address": 1656,
+            "old": 3813867521,
+            "new": 3813867520,
+            "what": "select preloaded data while retaining cold reset mode"
+          },
+          {
+            "address": 1200,
+            "old": 3942656072,
+            "new": 3818913792,
+            "what": "skip installed-flash signature probe for preloaded startup"
+          },
+          {
+            "address": 9764872,
+            "old": 0,
+            "new": 1,
+            "what": "preloaded section table"
+          }
+        ]
+      },
+      "packaging": {
+        "header_parts": [
+          {
+            "dat_offset": 1132,
+            "size": 2048
+          }
+        ],
+        "header_sha256": "b1e52216d083b43b430b2abcb880ebf72ca055c0ff9623d23bc03bddcb539351",
+        "header_words": [
+          {
+            "offset": 0,
+            "value": 4294967295
+          },
+          {
+            "offset": 4,
+            "value": 0
+          },
+          {
+            "offset": 8,
+            "value": 1431655765
+          },
+          {
+            "offset": 12,
+            "value": 2863311530
+          }
+        ],
+        "edits": [],
+        "header_filename": "ffsys.bin",
+        "image_filename": "ffboot.bin",
+        "entry": 0,
+        "load_address": 0
+      },
+      "exr": null,
+      "setup": null,
+      "xp5": null,
+      "cold_start": null,
+      "file_api": null,
+      "sd_boot_combination": {
+        "usb": false,
+        "hold": [
+          {
+            "id": "rear_command_dial.press"
+          },
+          {
+            "id": "metering_button"
+          }
+        ]
+      },
+      "firmware_update": null,
+      "updater": {
+        "public_version": [
+          2,
+          18
+        ],
+        "version_getter": {
+          "address": 13367884,
+          "size": 232,
+          "sha256": "cb27f501432aaa5e90bf7ed3a7fc82a3499b92360df8a4cb8445755bc3ca7e8b"
+        },
+        "configuration": {
+          "kind": "reader",
+          "address": 13367800
+        },
+        "getter_arguments": 2,
+        "comparison": {
+          "address": 21317012,
+          "size": 556,
+          "sha256": "2cee221d3a013c3b2b902fc367d898d278db8f5464dc06d56d590fa9c49be581"
+        },
+        "target_major": 17919888,
+        "target_minor": 17919892,
+        "current_major": 17919896,
+        "current_minor": 17919900,
+        "comparison_inputs": [
+          {
+            "address": 17278004,
+            "value": 0
+          }
+        ],
+        "version_producer": {
+          "address": 23356528,
+          "size": 256,
+          "sha256": "c6bb75263738956ae1a1b6ba0381c27508af74be4d699dd770e5ff2c9aea4ffe"
+        },
+        "producer_stop": 23356564,
+        "version_context_pointer": 29336732,
+        "version_context": 17919364,
+        "current_major_setter": {
+          "address": 23358728,
+          "size": 52,
+          "sha256": "b9bf4ace18f7981f02928904471caf113a8adfcdef778de66216a56884539bb0"
+        },
+        "current_minor_setter": {
+          "address": 23358780,
+          "size": 52,
+          "sha256": "f3dfeec58310473c6a1fb9a034137552e32cb92d19e8735e4b8528fa5ed850fb"
+        }
+      },
+      "missing": []
+    }
+  ]
+}

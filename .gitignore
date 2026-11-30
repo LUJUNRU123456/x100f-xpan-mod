@@ -1,0 +1,20 @@
+# NEVER commit proprietary Fujifilm firmware files or generated boot images!
+*.DAT
+*.dat
+*.BIN
+*.bin
+!third_party/fujimod-recovery/*.generated.bin
+
+# Build outputs & unpacked firmware
+dist/
+out/
+output/
+build/
+firmware/
+sd_card/
+
+# Python cache & OS metadata
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

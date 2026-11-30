@@ -1,0 +1,88 @@
+[
+  {
+    "firmware_id": "x100f-212",
+    "proofs": [
+      {
+        "source": {
+          "dat_offset": 2294364,
+          "size": 2031616,
+          "compression": "method4",
+          "decoded_size": 4267284,
+          "sha256": "4ec64967516c2a7cb92f13e4ef6c69c3636c55ae7d71afcbeb3f8ca9d70ad1a0"
+        },
+        "offset": 3543772,
+        "size": 40,
+        "sha256": "70fea51c91a875debeaf151b64363b31ff72d3198cbff7bf7218c12d9e66611f"
+      },
+      {
+        "source": {
+          "dat_offset": 131676,
+          "size": 262144,
+          "compression": "raw",
+          "decoded_size": 262144,
+          "sha256": "def96ff1b2984c1a5a38cbdffc0984ef2c674d47d50632a913d1c953bfccaf3e"
+        },
+        "offset": 3436,
+        "size": 180,
+        "sha256": "08f4f198a6973dbb2f97e05798bc8d77faf388ce1db1a45fdb2a7e5ed0c71ef2"
+      },
+      {
+        "source": {
+          "dat_offset": 131676,
+          "size": 262144,
+          "compression": "raw",
+          "decoded_size": 262144,
+          "sha256": "def96ff1b2984c1a5a38cbdffc0984ef2c674d47d50632a913d1c953bfccaf3e"
+        },
+        "offset": 28112,
+        "size": 304,
+        "sha256": "6da48b5ac0a2603189f5bc6ce060e468f0c272f098fa61734cfa51aa83ff569b"
+      },
+      {
+        "source": {
+          "dat_offset": 131676,
+          "size": 262144,
+          "compression": "raw",
+          "decoded_size": 262144,
+          "sha256": "def96ff1b2984c1a5a38cbdffc0984ef2c674d47d50632a913d1c953bfccaf3e"
+        },
+        "offset": 33216,
+        "size": 24,
+        "sha256": "749a2416329e7dbd66bf99d91b9d9c069ea00efbc533c4c5dc8980bff2cdb4b9"
+      },
+      {
+        "source": {
+          "dat_offset": 131676,
+          "size": 262144,
+          "compression": "raw",
+          "decoded_size": 262144,
+          "sha256": "def96ff1b2984c1a5a38cbdffc0984ef2c674d47d50632a913d1c953bfccaf3e"
+        },
+        "offset": 30316,
+        "size": 244,
+        "sha256": "47a77efb9127e67d4a0d4e59624033872cf0c4a6fc2b8ea9bddb382007dc2650"
+      },
+      {
+        "source": {
+          "dat_offset": 131676,
+          "size": 262144,
+          "compression": "raw",
+          "decoded_size": 262144,
+          "sha256": "def96ff1b2984c1a5a38cbdffc0984ef2c674d47d50632a913d1c953bfccaf3e"
+        },
+        "offset": 55032,
+        "size": 28,
+        "sha256": "0c35ae5be973ccfc52d92703ee178662dd919fdea60e39485ef546e52a201480"
+      }
+    ],
+    "initialization": {
+      "kind": "stock_gpio",
+      "ports": [
+        {
+          "port": 10,
+          "proof": 5
+        }
+      ]
+    }
+  }
+]
