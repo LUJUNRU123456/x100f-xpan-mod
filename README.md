@@ -28,6 +28,15 @@ A **100% SD-card RAM-boot** firmware modification for the **Fujifilm X100F (`v2.
 
 > **Tested Configuration**: Hardware-verified on Fujifilm X100F (`v2.12`) in **JPEG (`FINE`)** mode across LCD, EVF, OVF, SD card saving, and in-camera Playback.
 
+### Straight-Out-Of-Camera Sample Photos (`6000 × 2208`, XPan `65:24` JPEG)
+
+*(Resized to `2000 × 736` for web preview; original in-camera JPEG outputs are `6000 × 2208` with zero post-cropping.)*
+
+![X100F XPan 65:24 Sample — Architecture](assets/samples/sample_02_xpan_65x24.jpg)
+![X100F XPan 65:24 Sample — Autumn Ginkgo & Crane](assets/samples/sample_05_xpan_65x24.jpg)
+![X100F XPan 65:24 Sample — Autumn Maple](assets/samples/sample_01_xpan_65x24.jpg)
+![X100F XPan 65:24 Sample — Monochrome Night Street](assets/samples/sample_07_xpan_65x24.jpg)
+
 ---
 
 ### Quick Start
