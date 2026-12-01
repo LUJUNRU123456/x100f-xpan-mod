@@ -34,7 +34,7 @@ A **100% SD-card RAM-boot** firmware modification for the **Fujifilm X100F (`v2.
 
 #### Prerequisites
 1. **Camera**: Fujifilm X100F running firmware **`v2.12`** (check by holding `DISP/BACK` while powering ON; if older, update to official `v2.12` first).
-2. **Official Firmware File**: Download the official X100F `v2.12` `FPUPDATE.DAT` from Fujifilm (`36,389,532` bytes, SHA-256: `c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89`).
+2. **Official Firmware File**: Download the official X100F `v2.12` `FPUPDATE.DAT` from Fujifilm (`53,544,672` bytes, SHA-256: `c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89`).
 3. **Python**: Python `3.6+` (standard library only — **zero `pip` packages required**).
 4. **SD Card**: Formatted as **FAT32** (`≤ 32 GB` SDHC cards format as FAT32 natively).
 
@@ -87,7 +87,7 @@ Copy the two generated files from `dist/` directly to the **root directory** of 
 
 #### 准备工作
 1. **确认机身固件版本为 `2.12`**：关机状态下按住机身背面 `DISP/BACK` 键开机查看版本；若低于 `2.12`，请先用富士官方包升级至 `2.12`。
-2. **下载官方 `2.12` 固件**：从富士官网下载 X100F `v2.12` 的 `FPUPDATE.DAT`（大小 `36,389,532` 字节，SHA-256：`c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89`）。
+2. **下载官方 `2.12` 固件**：从富士官网下载 X100F `v2.12` 的 `FPUPDATE.DAT`（大小 `53,544,672` 字节，SHA-256：`c0d4c31985aaf793e060924fbfdfbd7cf205a27986cda43c1806688e01523f89`）。
 3. **Python 环境**：系统安装有 `Python 3.6` 及以上版本即可（纯标准库实现，无需 `pip install` 任何第三方依赖）。
 4. **FAT32 格式内存卡**：准备一张格式化为 **FAT32** 的 SD 卡（`32GB` 及以下容量默认即为 FAT32；大容量卡可用分区工具格式化为 FAT32）。
 
