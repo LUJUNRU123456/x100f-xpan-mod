@@ -115,6 +115,59 @@ def verify_ram_image(patched: bytes, patch: dict, green_led: bool = True) -> dic
     }
 
 
+def verify_fast_image(ffboot: bytes, patch: dict, green_led: bool = True) -> dict:
+    assert len(ffboot) == 0x00106000, f"Unexpected fast ffboot size: {len(ffboot)}"
+
+    reset_instr = struct.unpack_from("<I", ffboot, 0)[0]
+    reset_lit = struct.unpack_from("<I", ffboot, 0x20)[0]
+    assert reset_instr == 0xE59FF018, f"Unexpected reset instruction: 0x{reset_instr:08x}"
+    if green_led:
+        assert reset_lit == 0x00103000, f"Expected early green LED entry 0x00103000, got 0x{reset_lit:08x}"
+
+    # Verify loader hook at 0x00000698 -> bl 0x00103400
+    bl_word = struct.unpack_from("<I", ffboot, 0x00000698)[0]
+    assert bl_word == 0xEB040B58, f"Unexpected loader hook at 0x00000698: 0x{bl_word:08x}"
+
+    # Read binary patch table addresses from Hook 1 / Hook 2 / Hook 3 literal pools
+    t5_addr = struct.unpack_from("<I", ffboot, 0x00103484)[0]
+    t6_addr = struct.unpack_from("<I", ffboot, 0x00103538)[0]
+    t7_addr = struct.unpack_from("<I", ffboot, 0x00103578)[0]
+
+    got_u32 = {}
+    got_u16 = {}
+    for tbl_addr in (t5_addr, t6_addr, t7_addr):
+        p = tbl_addr
+        n32 = struct.unpack_from("<I", ffboot, p)[0]
+        p += 4
+        for _ in range(n32):
+            addr, val = struct.unpack_from("<2I", ffboot, p)
+            p += 8
+            assert addr not in got_u32, f"Duplicate u32 edit in fast table at 0x{addr:08x}"
+            got_u32[addr] = val
+        n16 = struct.unpack_from("<I", ffboot, p)[0]
+        p += 4
+        for _ in range(n16):
+            addr, val = struct.unpack_from("<2I", ffboot, p)
+            p += 8
+            assert addr not in got_u16, f"Duplicate u16 edit in fast table at 0x{addr:08x}"
+            got_u16[addr] = val
+
+    exp_u32 = {int(e["address"], 16): int(e["new"], 16) for e in patch.get("u32_edits", [])}
+    exp_u16 = {int(e["address"], 16): int(e["new"]) for e in patch.get("u16_edits", [])}
+    # Expected 2 tail hook branches installed by Hook 1
+    exp_u32[0x00CC0B5C] = 0xEA000000 | (((0x00103500 - (0x00CC0B5C + 8)) >> 2) & 0xFFFFFF)
+    exp_u32[0x00CC0C38] = 0xEA000000 | (((0x00103540 - (0x00CC0C38 + 8)) >> 2) & 0xFFFFFF)
+
+    assert got_u32 == exp_u32, "Fast-boot u32 patch tables mismatch declarative patch JSON!"
+    assert got_u16 == exp_u16, "Fast-boot u16 patch tables mismatch declarative patch JSON!"
+
+    return {
+        "u16_edits": len(exp_u16),
+        "u32_edits": len(patch.get("u32_edits", [])),
+        "tail_hooks": 2,
+    }
+
+
 def verify_built_directory(out_dir: pathlib.Path, patch_path: pathlib.Path, green_led: bool = True) -> None:
     manifest_path = out_dir / "build_manifest.json"
     ffsys_path = out_dir / "ffsys.bin"
@@ -128,15 +181,22 @@ def verify_built_directory(out_dir: pathlib.Path, patch_path: pathlib.Path, gree
 
     assert len(ffsys) == 2048, f"Expected 2048-byte ffsys.bin, got {len(ffsys)}"
     assert hashlib.sha256(ffsys).hexdigest() == manifest["files"]["ffsys.bin"]["sha256"]
-    assert len(ffboot) == 44969984, f"Expected 44,969,984-byte ffboot.bin, got {len(ffboot)}"
     assert hashlib.sha256(ffboot).hexdigest() == manifest["files"]["ffboot.bin"]["sha256"]
 
-    stats = verify_ram_image(ffboot, patch, green_led=green_led)
-    print(
-        f"VERIFIED OK: ffsys.bin ({len(ffsys)} B) + ffboot.bin ({len(ffboot):,} B), "
-        f"{stats['u16_edits']} u16 + {stats['u32_edits']} u32 edits, "
-        f"{stats['whitelisted_jpeg_sizes']} MCU-aligned JPEG sizes."
-    )
+    if manifest.get("mode") == "micro-fast-sd-boot":
+        stats = verify_fast_image(ffboot, patch, green_led=green_led)
+        print(
+            f"VERIFIED OK (micro-fast-sd-boot): ffsys.bin ({len(ffsys)} B) + ffboot.bin ({len(ffboot):,} B / 1.02 MB), "
+            f"{stats['u16_edits']} u16 + {stats['u32_edits']} u32 edits + {stats['tail_hooks']} runtime tail hooks."
+        )
+    else:
+        assert len(ffboot) == 44969984, f"Expected 44,969,984-byte ffboot.bin, got {len(ffboot)}"
+        stats = verify_ram_image(ffboot, patch, green_led=green_led)
+        print(
+            f"VERIFIED OK (full-ram-sd-boot): ffsys.bin ({len(ffsys)} B) + ffboot.bin ({len(ffboot):,} B), "
+            f"{stats['u16_edits']} u16 + {stats['u32_edits']} u32 edits, "
+            f"{stats['whitelisted_jpeg_sizes']} MCU-aligned JPEG sizes."
+        )
 
 
 def main() -> int:

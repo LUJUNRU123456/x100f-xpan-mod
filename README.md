@@ -10,7 +10,7 @@
 
 A **100% SD-card RAM-boot** firmware modification for the **Fujifilm X100F (`v2.12`, X-Processor Pro / Agate)** that replaces the stock `16:9` and `1:1` aspect ratios with native **CinemaScope `2.35:1`** and **Hasselblad XPan `65:24`** panoramic framing—while keeping stock `3:2` completely intact.
 
-- **Zero Internal Flash Modification**: Nothing is ever flashed or written to internal NOR/NAND flash or NVRAM. Switching the camera ON normally boots **100% untouched stock firmware**; holding the two-button SD-boot combo at power-on loads the patched OS into RAM from the SD card.
+- **Zero Internal Flash Modification & Instant Boot (`~1 s`, `1.02 MB`)**: Nothing is ever flashed or written to internal NOR/NAND flash or NVRAM. Switching the camera ON normally boots **100% untouched stock firmware**; holding the two-button SD-boot combo loads a compact **1.02 MB** Micro Stage-1 loader from the SD card (42× smaller than a full 45 MB RAM dump), lets stock hardware load the OS from internal NOR flash at full speed, and hot-patches `section-5`/`6`/`7` in DDR RAM on the fly (~1 second boot!).
 - **Full Viewfinder Support (LCD + EVF + OVF + ERF)**:
   - Accurate real-time `2.35:1` and `65:24` letterbox bars across rear LCD, EVF, small EVF, Electronic Rangefinder (ERF), and Digital Split Image MF.
   - Updated **OVF optical bright frame** (both static and VFP floating-point focus-distance parallax compensation!).
@@ -53,13 +53,13 @@ A **100% SD-card RAM-boot** firmware modification for the **Fujifilm X100F (`v2.
 python build.py path/to/FPUPDATE.DAT -o dist
 ```
 
-This verifies the official `FPUPDATE.DAT` SHA-256, unpacks and checks all 10 firmware sections, installs the Agate RAM preload helper + early green LED indicator, applies all `607` edits in [`patches/x100f_v212_crop_v4.json`](patches/x100f_v212_crop_v4.json), and runs post-build static verification.
+This verifies the official `FPUPDATE.DAT` SHA-256, builds the **1.02 MB Micro Stage-1 instant-boot** `ffboot.bin` (with early rear green LED indicator + 3-stage ARMv7 runtime patcher + all `607` edits from [`patches/x100f_v212_crop_v4.json`](patches/x100f_v212_crop_v4.json)), and runs post-build binary verification. *(Pass `--full` if you explicitly need the legacy `44.97 MB` preloaded full-RAM image.)*
 
 #### 2. Copy to FAT32 SD Card Root
 
 Copy the two generated files from `dist/` directly to the **root directory** of your FAT32 SD card:
 - `ffsys.bin` (`2,048` bytes)
-- `ffboot.bin` (`44,969,984` bytes)
+- `ffboot.bin` (`1,073,152` bytes / `1.02 MB`, or `44,969,984` bytes with `--full`)
 
 #### 3. Boot on Camera
 
@@ -68,7 +68,7 @@ Copy the two generated files from `dist/` directly to the **root directory** of 
    - **Rear Command Dial** (push straight inward toward the camera body — the thumb dial above the LCD, *not* the front dial), **AND**
    - **Top Metering (`AE`) button** (small round button next to the shutter speed dial).
 3. While holding both buttons, flip the **Power switch to `ON`**.
-4. The rear indicator LED immediately lights **solid green** while the BootROM loads `ffboot.bin` into DDR RAM (~5–8 seconds of black screen), then boots normally into the camera UI. Release the buttons once booted.
+4. The rear indicator LED lights **green** and the camera boots **almost instantly (~1 second)** into the camera UI (vs ~6–8s with the legacy `--full` image). Release the buttons once booted.
 5. Select **`16:9`** for **`2.35:1`** or **`1:1`** for **`XPan (65:24)`** in the *Image Size* menu!
 
 > **Note**: Formatting the SD card in-camera erases the root directory (including `ffsys.bin` and `ffboot.bin`). Delete photos from `DCIM/` instead, or re-copy both `.bin` files to the card root after formatting.
@@ -82,7 +82,7 @@ Copy the two generated files from `dist/` directly to the **root directory** of 
 本项目是为 **富士 Fujifilm X100F（固件版本 `v2.12`，X-Processor Pro / Agate 处理器）** 开发的 **100% 纯 SD 卡内存启动（RAM Boot）** 宽画幅固件补丁，在不损失原厂 `3:2` 的前提下，将机内原有的 `16:9` 与 `1:1` 档位替换为原生 **`2.35:1` 电影宽银幕** 与 **`65:24` 哈苏 XPan 宽画幅**。
 
 ### 核心特性
-- **零刷机变砖风险**：不改写机身内部任何闪存（Flash）或配置区（NVRAM）。平时直接拨开机键 = **100% 原厂固件秒开**；按组合键开机 = 从 SD 卡加载宽画幅固件到内存运行。
+- **零刷机变砖风险 + 1.02 MB 秒开机**：不改写机身内部任何闪存（Flash）或配置区（NVRAM）。平时直接拨开机键 = **100% 原厂固件**；按组合键开机 = 仅从 SD 卡加载 **1.02 MB** 微型二段引导器（比完整 45 MB 镜像小 42 倍），由机身原厂闪存全速只读加载系统并在内存瞬间完成三段热补丁，实现**几乎与原厂无异的秒开机体验**！
 - **全取景器原生适配（LCD + EVF + OVF + ERF）**：
   - 背屏 LCD、眼平 EVF、小尺寸 EVF、光学混合小窗 ERF 以及数码裂像对焦均显示精准的 `2.35:1` 与 `XPan` 上下遮幅黑边；
   - **OVF 光学取景器电子亮框及半按快门近摄视差补偿**（含 VFP 硬件浮点视差矩阵）已全量适配宽画幅比例。
@@ -106,13 +106,13 @@ Copy the two generated files from `dist/` directly to the **root directory** of 
 python build.py FPUPDATE.DAT路径 -o dist
 ```
 
-脚本会自动校验官方固件 SHA-256、解压全部 10 个固件段、注入内存预加载桩与开机绿灯提示、打入 [`patches/x100f_v212_crop_v4.json`](patches/x100f_v212_crop_v4.json) 中的全部 `607` 处修改，并自动执行静态指令与白名单校验。
+脚本会自动校验官方固件 SHA-256，默认生成 **1.02 MB 秒开机极速引导版** `ffboot.bin`（含开机绿灯指示、三段式 ARMv7 内存热补丁引擎与 [`patches/x100f_v212_crop_v4.json`](patches/x100f_v212_crop_v4.json) 中的全部 `607` 处修改），并自动执行构建后校验。*（如需旧版 `44.97 MB` 全量内存预加载版，可加 `--full` 参数。）*
 
 #### 第二步：拷入 SD 卡根目录
 
 将 `dist/` 目录下生成的两个文件直接复制到 **FAT32 内存卡根目录**：
 - `ffsys.bin`（`2,048` 字节）
-- `ffboot.bin`（`44,969,984` 字节）
+- `ffboot.bin`（`1,073,152` 字节 / `1.02 MB`；若加 `--full` 则为 `44,969,984` 字节）
 
 #### 第三步：组合键开机体验
 
@@ -121,7 +121,7 @@ python build.py FPUPDATE.DAT路径 -o dist
    - **后指令波轮**（背屏右上方拇指波轮，垂直向机身内部按压下去，注意不是镜头同侧的前波轮）；
    - **顶部测光键**（快门转盘旁的小圆键）。
 3. 保持按住上述两键的同时，拨动开机键至 **`ON`**。
-4. 背部指示灯会**立刻常亮绿灯**，此时相机正在从 SD 卡读取 `45 MB` 镜像至内存（黑屏约 5～8 秒属正常现象），屏幕亮起进入取景界面后即可松手。
+4. 背部指示灯亮起**绿灯**，相机**约 1 秒即秒开机**进入取景界面，亮屏后即可松手。
 5. 进入菜单“图像尺寸”：
    - 选择 **`16:9`** 即为 **`2.35:1`（`6000×2560`）**；
    - 选择 **`1:1`** 即为 **`XPan 65:24`（`6000×2208`）**；
@@ -131,10 +131,11 @@ python build.py FPUPDATE.DAT路径 -o dist
 
 ## Repository Layout / 目录结构
 
-- [`build.py`](build.py) — One-command user entrypoint (`FPUPDATE.DAT` → verified `ffsys.bin` + `ffboot.bin`).
+- [`build.py`](build.py) — One-command user entrypoint (`FPUPDATE.DAT` → verified `1.02 MB` instant-boot `ffsys.bin` + `ffboot.bin`; supports `--full` for legacy `45 MB` image).
 - [`patches/x100f_v212_crop_v4.json`](patches/x100f_v212_crop_v4.json) — Declarative patch (`153` `u16` edits + `454` `u32` edits).
 - [`scripts/generate_crop_v4_patch.py`](scripts/generate_crop_v4_patch.py) — Reproducible script that generates `x100f_v212_crop_v4.json` with strict stock-byte assertions.
-- [`scripts/build_sd_boot.py`](scripts/build_sd_boot.py) — Pure-Python port of X-Processor Pro (Agate) SD RAM boot packaging + early green LED indicator.
+- [`scripts/build_fast_sd_boot.py`](scripts/build_fast_sd_boot.py) — Default **1.02 MB Micro Stage-1 Fast SD-Boot** builder (stock `loader` + 3-stage ARMv7 runtime RAM patcher with CP15 cache clean/invalidate).
+- [`scripts/build_sd_boot.py`](scripts/build_sd_boot.py) — Legacy 45 MB full-RAM SD-boot packager + shared `ffsys.bin` / early green LED builder.
 - [`scripts/inspect_dat.py`](scripts/inspect_dat.py) — `.DAT` container inspector, bitwise-NOT + `method4` LZSS decompressor, and crop geometry calculator.
 - [`scripts/verify_patch.py`](scripts/verify_patch.py) — Post-build binary & static verifier (ARM32 branch bounds, VFP constants, `0x028b7ac8` JPEG whitelist, 16px MCU alignment).
 - [`docs/REVERSE_ENGINEERING.md`](docs/REVERSE_ENGINEERING.md) — Detailed technical writeup of every patched subsystem and address in X100F `v2.12`.

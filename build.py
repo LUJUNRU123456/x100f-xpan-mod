@@ -17,8 +17,9 @@ import sys
 ROOT_DIR = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
-import build_sd_boot  # noqa: E402
-import verify_patch   # noqa: E402
+import build_fast_sd_boot  # noqa: E402
+import build_sd_boot       # noqa: E402
+import verify_patch        # noqa: E402
 
 
 def main() -> int:
@@ -41,6 +42,11 @@ def main() -> int:
         help="Declarative patch JSON (default: patches/x100f_v212_crop_v4.json)",
     )
     ap.add_argument(
+        "--full",
+        action="store_true",
+        help="Build legacy 44.97 MB full-RAM preloaded ffboot.bin instead of default 1.02 MB instant-boot micro loader",
+    )
+    ap.add_argument(
         "--no-green-led",
         action="store_true",
         help="Disable early rear green LED startup indicator",
@@ -55,11 +61,16 @@ def main() -> int:
         print(f"ERROR: Official firmware file not found: {dat_path}", file=sys.stderr)
         return 2
 
-    print("[1/3] Building SD-card RAM boot image (ffsys.bin + ffboot.bin)...")
     build_argv = [str(dat_path), str(out_dir), "--patch", str(patch_path)]
     if args.no_green_led:
         build_argv.append("--no-green-led")
-    rc = build_sd_boot.main(build_argv)
+
+    if args.full:
+        print("[1/3] Building legacy full-RAM SD-card boot image (44.97 MB ffboot.bin)...")
+        rc = build_sd_boot.main(build_argv)
+    else:
+        print("[1/3] Building Micro Stage-1 Fast SD-card boot image (1.02 MB instant-boot ffboot.bin)...")
+        rc = build_fast_sd_boot.main(build_argv)
     if rc != 0:
         return rc
 
@@ -72,7 +83,10 @@ def main() -> int:
     print("\nHow to boot on Fujifilm X100F (v2.12):")
     print("  1. Insert the FAT32 SD card with ffsys.bin and ffboot.bin in the root folder.")
     print("  2. Press & hold the Rear Command Dial (inward) + top Metering button, then switch ON.")
-    print("  3. Rear LED lights solid green while loading (~6s), then boots with:")
+    if args.full:
+        print("  3. Rear LED lights solid green while loading (~6s), then boots with:")
+    else:
+        print("  3. Rear LED flashes green and boots almost instantly (~1s) with:")
     print("       - 3:2  -> 6000x4000 (Stock)")
     print("       - 16:9 -> 6000x2560 (2.35:1 CinemaScope)")
     print("       - 1:1  -> 6000x2208 (65:24 XPan)")
