@@ -1,17 +1,22 @@
-# NEVER commit proprietary Fujifilm firmware files or generated boot images!
+# NEVER commit proprietary Fujifilm firmware files, third-party LUTs, or generated boot images!
 *.DAT
 *.dat
 *.BIN
 *.bin
 !third_party/fujimod-recovery/*.generated.bin
+*.cube
+*.CUBE
+*lut_cache*.json
+*lut_fit_cache*.json
 
-# Build outputs & unpacked firmware
+# Build outputs, unpacked firmware, and test directories
 dist/
 out/
 output/
 build/
 firmware/
 sd_card/
+_test_*/
 
 # Python cache & OS metadata
 __pycache__/

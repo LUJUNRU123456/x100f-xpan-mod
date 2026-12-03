@@ -1,13 +1,24 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """
-Fujifilm X100F (v2.12) one-command SD-card RAM boot builder (2.35:1 + XPan 65:24).
+Fujifilm X100F (v2.12) v2.0 One-Command SD-Card RAM Boot Builder.
+
+Features (100% RAM-only, ~1.03 MB instant SD-boot, ZERO internal flash writes):
+  - True 4:3 Aspect Ratio unlocked (5328x4000 L / 3776x2832 M / 2672x2000 S)
+    alongside stock 3:2 (6000x4000), 2.35:1 (6000x2560), and 65:24 XPan (6000x2208)
+  - Accurate On-Screen Aspect Ratio Menu Labels (3:2, 4:3, 2.35:1, 65:24) in all UI languages
+  - Optional Custom Hardware ISP Film Simulation Injector (up to 18+ .cube 3D LUTs across
+    C1..C7 x 6 color Film Sims) with Dynamic On-Screen Film Simulation Renaming
 
 Usage:
+    # Aspect ratios + 4:3 unlock + renamed menus (zero external dependencies):
     python build.py path/to/FPUPDATE.DAT -o dist
 
-Zero internal flash writes: generates ONLY ffsys.bin + ffboot.bin for a FAT32 SD card.
-Normal power-on boots 100% untouched stock internal firmware.
+    # Add one or more custom .cube LUTs (requires: pip install -r requirements-lut.txt):
+    python build.py path/to/FPUPDATE.DAT -o dist --lut "C7:ASTIA:GR NegFilm:path/to/lut.cube"
+
+    # Batch-import up to 18+ .cube LUTs from a JSON config:
+    python build.py path/to/FPUPDATE.DAT -o dist --lut-config my_luts.json --lut-cache lut_cache.json
 """
 
 import argparse
@@ -19,12 +30,16 @@ sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 import build_fast_sd_boot  # noqa: E402
 import build_sd_boot       # noqa: E402
+import build_v2_sd_boot    # noqa: E402
 import verify_patch        # noqa: E402
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description="Build X100F v2.12 SD-card RAM boot files with native 2.35:1 & XPan (65:24) aspect ratios."
+        description=(
+            "Build X100F v2.12 v2.0 SD-card RAM boot files "
+            "(4:3 unlock + 2.35:1 + 65:24 XPan + renamed menus + optional custom .cube LUTs)."
+        )
     )
     ap.add_argument(
         "dat",
@@ -39,12 +54,38 @@ def main() -> int:
     ap.add_argument(
         "--patch",
         default=str(ROOT_DIR / "patches" / "x100f_v212_crop_v4.json"),
-        help="Declarative patch JSON (default: patches/x100f_v212_crop_v4.json)",
+        help="Declarative base crop patch JSON (default: patches/x100f_v212_crop_v4.json)",
+    )
+    ap.add_argument(
+        "--lut",
+        action="append",
+        default=[],
+        help="Inject a custom .cube LUT: SLOT:FSIM:DISPLAY_NAME:PATH_TO_CUBE (repeatable)",
+    )
+    ap.add_argument(
+        "--lut-config",
+        default=None,
+        help="JSON file mapping custom .cube LUTs to C1..C7 slots (see examples/luts_c5_c7_example.json)",
+    )
+    ap.add_argument(
+        "--lut-cache",
+        default=None,
+        help="Optional JSON cache path to skip re-fitting unchanged .cube LUTs",
+    )
+    ap.add_argument(
+        "--no-43",
+        action="store_true",
+        help="Disable 4:3 aspect ratio unlock (keep 3:2, 2.35:1, 65:24 with renamed labels)",
+    )
+    ap.add_argument(
+        "--v1-fast",
+        action="store_true",
+        help="Build legacy v1.0 1.02 MB micro fast boot (3 aspects, original 16:9 / 1:1 menu labels)",
     )
     ap.add_argument(
         "--full",
         action="store_true",
-        help="Build legacy 44.97 MB full-RAM preloaded ffboot.bin instead of default 1.02 MB instant-boot micro loader",
+        help="Build legacy v1.0 44.97 MB full-RAM preloaded ffboot.bin fallback",
     )
     ap.add_argument(
         "--no-green-led",
@@ -61,16 +102,31 @@ def main() -> int:
         print(f"ERROR: Official firmware file not found: {dat_path}", file=sys.stderr)
         return 2
 
+    if (args.v1_fast or args.full) and (args.lut or args.lut_config):
+        print("ERROR: --lut / --lut-config are only supported in v2.0 mode (omit --v1-fast / --full).", file=sys.stderr)
+        return 2
+
     build_argv = [str(dat_path), str(out_dir), "--patch", str(patch_path)]
     if args.no_green_led:
         build_argv.append("--no-green-led")
 
     if args.full:
-        print("[1/3] Building legacy full-RAM SD-card boot image (44.97 MB ffboot.bin)...")
+        print("[1/3] Building legacy v1.0 full-RAM SD-card boot image (44.97 MB ffboot.bin)...")
         rc = build_sd_boot.main(build_argv)
-    else:
-        print("[1/3] Building Micro Stage-1 Fast SD-card boot image (1.02 MB instant-boot ffboot.bin)...")
+    elif args.v1_fast:
+        print("[1/3] Building legacy v1.0 Micro Stage-1 Fast SD-card boot image (1.02 MB ffboot.bin)...")
         rc = build_fast_sd_boot.main(build_argv)
+    else:
+        for spec in args.lut:
+            build_argv.extend(["--lut", spec])
+        if args.lut_config:
+            build_argv.extend(["--lut-config", args.lut_config])
+        if args.lut_cache:
+            build_argv.extend(["--lut-cache", args.lut_cache])
+        if args.no_43:
+            build_argv.append("--no-43")
+        print("[1/3] Building v2.0 Micro Stage-1 Instant SD-card boot image (~1.03 MB ffboot.bin)...")
+        rc = build_v2_sd_boot.main(build_argv)
     if rc != 0:
         return rc
 
@@ -85,11 +141,24 @@ def main() -> int:
     print("  2. Press & hold the Rear Command Dial (inward) + top Metering button, then switch ON.")
     if args.full:
         print("  3. Rear LED lights solid green while loading (~6s), then boots with:")
+        print("       - 3:2  -> 6000x4000 (Stock)")
+        print("       - 16:9 -> 6000x2560 (2.35:1 CinemaScope)")
+        print("       - 1:1  -> 6000x2208 (65:24 XPan)")
+    elif args.v1_fast:
+        print("  3. Rear LED flashes green and boots almost instantly (~1s) with:")
+        print("       - 3:2  -> 6000x4000 (Stock)")
+        print("       - 16:9 -> 6000x2560 (2.35:1 CinemaScope)")
+        print("       - 1:1  -> 6000x2208 (65:24 XPan)")
     else:
         print("  3. Rear LED flashes green and boots almost instantly (~1s) with:")
-    print("       - 3:2  -> 6000x4000 (Stock)")
-    print("       - 16:9 -> 6000x2560 (2.35:1 CinemaScope)")
-    print("       - 1:1  -> 6000x2208 (65:24 XPan)")
+        print("       - 3:2    -> 6000x4000 (Stock)")
+        if not args.no_43:
+            print("       - 4:3    -> 5328x4000 (Unlocked!)")
+        print("       - 2.35:1 -> 6000x2560 (CinemaScope, renamed from 16:9)")
+        print("       - 65:24  -> 6000x2208 (XPan, renamed from 1:1)")
+        if args.lut or args.lut_config:
+            print("       - Custom Hardware ISP Film Simulations active in your assigned C-slots")
+            print("         (unassigned slots remain 100% stock Fujifilm colors & names)")
     print("  * Normal power-on (without holding buttons) boots 100% untouched stock firmware.")
     return 0
 

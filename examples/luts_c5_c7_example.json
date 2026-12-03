@@ -1,0 +1,113 @@
+{
+  "_comment": "Example custom hardware ISP Film Simulation config for X100F v2.12 (v2.0). Supply your own standard sRGB .cube 3D LUT files; unassigned Custom Slots (e.g. C1-C4 and BASE) remain 100% stock Fujifilm colors & names. Display names support up to 15 ASCII/Unicode characters.",
+  "filters": [
+    {
+      "slot": "C7",
+      "fsim": "PROVIA",
+      "name": "Classic Neg",
+      "cube": "luts/your_classic_neg.cube"
+    },
+    {
+      "slot": "C7",
+      "fsim": "VELVIA",
+      "name": "Eterna 500T",
+      "cube": "luts/your_eterna_500t.cube"
+    },
+    {
+      "slot": "C7",
+      "fsim": "ASTIA",
+      "name": "GR NegFilm",
+      "cube": "luts/your_gr_negfilm.cube"
+    },
+    {
+      "slot": "C7",
+      "fsim": "CLASSIC_CHROME",
+      "name": "Pro 400H",
+      "cube": "luts/your_pro400h.cube"
+    },
+    {
+      "slot": "C7",
+      "fsim": "PRO_NEG_HI",
+      "name": "Superia 400",
+      "cube": "luts/your_superia400.cube"
+    },
+    {
+      "slot": "C7",
+      "fsim": "PRO_NEG_STD",
+      "name": "Portra 400",
+      "cube": "luts/your_portra400.cube"
+    },
+    {
+      "slot": "C6",
+      "fsim": "PROVIA",
+      "name": "Gold 200",
+      "cube": "luts/your_gold200.cube"
+    },
+    {
+      "slot": "C6",
+      "fsim": "VELVIA",
+      "name": "Ektar 100",
+      "cube": "luts/your_ektar100.cube"
+    },
+    {
+      "slot": "C6",
+      "fsim": "ASTIA",
+      "name": "Portra 800",
+      "cube": "luts/your_portra800.cube"
+    },
+    {
+      "slot": "C6",
+      "fsim": "CLASSIC_CHROME",
+      "name": "Kodachrome 64",
+      "cube": "luts/your_kodachrome64.cube"
+    },
+    {
+      "slot": "C6",
+      "fsim": "PRO_NEG_HI",
+      "name": "Ektachrome",
+      "cube": "luts/your_ektachrome.cube"
+    },
+    {
+      "slot": "C6",
+      "fsim": "PRO_NEG_STD",
+      "name": "Aerocolor IV",
+      "cube": "luts/your_aerocolor.cube"
+    },
+    {
+      "slot": "C5",
+      "fsim": "PROVIA",
+      "name": "Vision3 250D",
+      "cube": "luts/your_vision3_250d.cube"
+    },
+    {
+      "slot": "C5",
+      "fsim": "VELVIA",
+      "name": "Vision3 500T",
+      "cube": "luts/your_vision3_500t.cube"
+    },
+    {
+      "slot": "C5",
+      "fsim": "ASTIA",
+      "name": "Kodak 5218",
+      "cube": "luts/your_kodak5218.cube"
+    },
+    {
+      "slot": "C5",
+      "fsim": "CLASSIC_CHROME",
+      "name": "Warm Amber",
+      "cube": "luts/your_amber.cube"
+    },
+    {
+      "slot": "C5",
+      "fsim": "PRO_NEG_HI",
+      "name": "Soft Fade",
+      "cube": "luts/your_fade.cube"
+    },
+    {
+      "slot": "C5",
+      "fsim": "PRO_NEG_STD",
+      "name": "BW 400",
+      "cube": "luts/your_bw400.cube"
+    }
+  ]
+}

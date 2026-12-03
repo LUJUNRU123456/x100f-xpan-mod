@@ -1,0 +1,4 @@
+# Optional dependencies ONLY needed when fitting custom .cube 3D LUTs
+# (--lut or --lut-config). Aspect-ratio-only builds require zero pip packages.
+numpy>=1.21
+scipy>=1.7

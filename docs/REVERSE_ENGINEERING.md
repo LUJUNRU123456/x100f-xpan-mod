@@ -96,3 +96,69 @@ X100F's hybrid Optical Viewfinder renders an electronic bright frame overlay on 
    - `asp == 3` (`XPan`): `x = 332..603`, `y = 190..289` (`271 × 99`)
 2. **Focus-Distance VFP Parallax Bright Frame (`0x0158AB4C..0x0158B3E0`)**:
    - All 5 aspect-dispatch sites (`0x0158AB50`, `0x0158ABE8`, `0x0158AC7C`, `0x0158AF4C`, `0x0158B20C`) plus float literals (`0x0158AEDC`, `0x0158B3E0`) are updated to preserve full `3:2` horizontal frame width while scaling `3:2` frame height by IEEE-754 `0.64f` (`0x3F23D70A`, `2560 / 4000`) for `2.35:1` and `0.552f` (`0x3F0D4FDF`, `2208 / 4000`) for `XPan`.
+
+---
+
+## 6. v2.0: Unlocking Dormant `Aspect 0 (4:3)` Across All Menus & HW JPEG
+
+Although X100F `v2.12` already implements full sensor/Resizer/LiveView geometry for `asp = 0` (`4:3`: `5328×4000` L, `3776×2832` M, `2672×2000` S), three gates keep it hidden on stock firmware:
+
+1. **Setting Capability Bitmask (`is_setting_value_allowed` @ `0x00BEC0B0`, table @ `0x00E4C698`)**:
+   - Stock bytes at `0x00E4C698..0x00E4C69F` are `(0x00000000, 0x00000000)` (`4:3` disabled).
+   - Setting `0x00E4C698 = 0x01010100` and `0x00E4C69C = 0x00010101` unlocks `L/M/S 4:3` (`vals 0, 4, 8`) across all still capture modes.
+2. **Hardware JPEG Encoder Whitelist (`0x028B7AC8` in `section-7`)**:
+   - Stock table ends at row `[29]` (`0x028B7B76`) with sentinel `(0, 0, flag=4, idx=0)`, followed by zero padding.
+   - Expanding in-place at `0x028B7B76..0x028B7B8D` adds `[29] (5328, 4000, 1, 2)`, `[30] (3776, 2832, 1, 3)`, `[31] (2672, 2000, 1, 4)`, and moves the end sentinel to `[32] (0, 0, 4, 0)`.
+3. **All Four `IMAGE SIZE` (`0x01C7`) Menu Descriptors in `section-5`**:
+   - Every descriptor stores its value-list pointer at **`+0x10`** and its 48-byte display-row table pointer at **`+0x14`**:
+     - **Main Menu (`0x00E631DC`)**: `+0x10 = 0x00E631EC (stock 0x00E9FF3C)`, `+0x14 = 0x00E631F0 (stock 0x00E86C80)`
+     - **Custom Edit (`0x00E6EB5C`)**: `+0x10 = 0x00E6EB6C (stock 0x00E9FF3C)`, `+0x14 = 0x00E6EB70 (stock 0x00E86C80)`
+     - **Q-Menu (`0x00E67E88`)**: `+0x10 = 0x00E67E98 (stock 0x00E6E548)`, `+0x14 = 0x00E67E9C (stock 0x00E9CC80)`
+     - **Fn-Menu (`0x00E89750`)**: `+0x10 = 0x00E89760 (stock 0x00E90EFC)`, `+0x14 = 0x00E89764 (stock 0x00EA07B0)`
+   - **Critical UI Invariant**: In Q-Menu 48-byte display rows, word 2 (`+0x08`) accepts a text `str_id` (shown on the top highlight bar), whereas word 4 (`+0x10`) **must** remain a valid tile bitmap icon ID (`0xFF000467..0xFF00046F`); similarly, Fn-Menu word 0 (`+0x00`) **must** remain a valid bitmap icon ID (`0xFF0004C6..0xFF0004CE`). Passing a non-icon ID there freezes the Q-Menu renderer on keypress; `verify_patch.py` enforces this invariant automatically on every build.
+
+---
+
+## 7. v2.0: Universal UTF-16LE `GetString` Hook (`0x025DAB10`)
+
+X100F resolves every on-screen UI string across all languages through `GetString(uint32_t str_id, uint32_t line_idx)` at `0x025DAB10` in `section-7` (returning a `uint16_t*` UTF-16LE buffer).
+
+- **Long-Jump Trampoline**: Because `0x025DAB10` is `38.6 MB` above our engine at `0x00104E00` (exceeding ARM32 `B`'s `±32 MB` range), we patch two words at `0x025DAB10..0x025DAB14` with `ldr pc, [pc, #-4]; .word hook_get_string`, displacing `push {r3, r4, fp, lr}; add fp, sp, #0xc`, and return on miss via `ldr pc, [pc, #-4]; .word 0x025DAB18`.
+- **Static Aspect-Ratio String Overrides**:
+  - Main Menu L/M/S (`\uf056/\uf057/\uf058`): `1657/1660/1663` → `2.35:1`, `1658/1661/1664` → `65:24`, and three verified unused single-line `str_id`s (`2693`, `2736`, `2750`) → `4:3`.
+  - Q-Menu L/M/S (`\uf05b/\uf05c/\uf05d`): `1180/1183/1186` → `2.35`, `1181/1184/1187` → `65:24`.
+- **Dynamic Film Simulation Renaming**:
+  - Intercepts all 24 color Film Simulation `str_id`s across 4 UI contexts (Main Menu, Q-Menu, Custom Edit, Info):
+    - `PROVIA (0)`: `248, 353, 1141, 1816`
+    - `Velvia (4)`: `250, 356, 1142, 1817`
+    - `ASTIA (5)`: `252, 359, 1143, 1818`
+    - `PRO Neg.Std (6)`: `256, 365, 1145, 1821`
+    - `PRO Neg.Hi (7)`: `254, 362, 1144, 1820`
+    - `Classic Chrome (8)`: `49, 1059, 1150, 1819`
+  - Reads live active Custom Slot byte `*(uint8_t*)0x0112307D` (`0..6` = `C1..C7`, `7` = `BASE`), searches the compact custom filter table at `0x00105400`, and returns `&entry->name_utf16` on match (or falls through to stock Fujifilm strings on miss!).
+
+---
+
+## 8. v2.0: Hardware ISP 4-Stage Custom Film Simulation Engine
+
+Instead of post-processing 8-bit JPEGs on CPU, v2.0 intercepts the 6 X-Processor Pro film-development parameter builders in `section-6` and feeds hardware ISP register sets fitted directly from standard sRGB `.cube` 3D LUTs:
+
+| Stage | Hook Site (`section-6`) | Stock Prologue | Role |
+| :--- | :--- | :--- | :--- |
+| **Stage 1** | `0x014E07F8` (`mat3x3`) | `push {r4-r10, fp, lr}` | Writes `3×3` `s13` color matrix (`[out+2..+19]`) + enable flag `[out+0]=1` |
+| **Stage 2a** | `0x014DEAF0` (`lv_curve`) | `push {r4, fp, lr}` | Writes 3 × 28-point independent R/G/B 14-bit Bezier tone curves for LiveView (`+0x6C`) |
+| **Stage 2b** | `0x014E1388` (`st_curve`) | `push {r4, r5, fp, lr}` | Writes 3 × 28-point independent R/G/B 14-bit Bezier tone curves for Still JPEG (`+0x4A`) |
+| **Stage 3** | `0x014DC758` (`chroma2`) | `push {r4-r9, fp, lr}` | Writes `2×2` `s13` YCbCr chroma matrix (`+0x2A`) + enable `[ch+2]=1` |
+| **Stage 4** | `0x014DCF94` (`luma5`) | `push {r4-r6, fp, lr}` | Writes 4 boundaries + 5 `(slope, gain)` luma-chroma bands (`+0x60`) + enable `[ch+5]=1` |
+| **Stage 5** | `0x014DD20C` (`hue_off`) | `push {r4-r10, fp, lr}` | Routes custom slots to identity bypass `0x014DD238` so stock Fuji hue tables do not pollute fitted LUTs |
+
+### Safe Free RAM Gap Memory Map (`0x00103000 .. 0x00107C00`)
+
+All v2.0 code and tables live strictly below `section-0`'s ARMv7 L1 MMU page table (`0x00108000..0x0010C000`):
+
+- `0x00103000..0x001033FF`: Early rear green LED startup indicator
+- `0x00103400..0x0010363F`: Stage-1/2/3 runtime RAM patcher (`Hook 1/2/3` + `apply_patch_table` with CP15 `DCCMVAC` + `ICIALLU`)
+- `0x00103640..0x00104DFF`: Compact binary `sec5`/`sec6`/`sec7` boot patch tables
+- `0x00104E00..0x001053FF`: Unified ARM32 Engine (6 ISP hooks + `find_by_fsim` + `hook_get_string`)
+- `0x00105400..`: `uint32_t count` + `N × 256 B` (`0x100`) `CustomFilterEntry` structs, followed by 16-byte-aligned UTF-16LE string tables and 12-item `IMAGE SIZE` menu tables (`<= 0x00107C00`, enforced by both builder and verifier).
+
