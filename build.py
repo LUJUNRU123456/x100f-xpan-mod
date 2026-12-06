@@ -78,6 +78,11 @@ def main() -> int:
         help="Disable 4:3 aspect ratio unlock (keep 3:2, 2.35:1, 65:24 with renamed labels)",
     )
     ap.add_argument(
+        "--no-qol",
+        action="store_true",
+        help="Disable WB shift / Kelvin / C1-C7 auto-memory QoL hooks",
+    )
+    ap.add_argument(
         "--v1-fast",
         action="store_true",
         help="Build legacy v1.0 1.02 MB micro fast boot (3 aspects, original 16:9 / 1:1 menu labels)",
@@ -125,7 +130,9 @@ def main() -> int:
             build_argv.extend(["--lut-cache", args.lut_cache])
         if args.no_43:
             build_argv.append("--no-43")
-        print("[1/3] Building v2.0 Micro Stage-1 Instant SD-card boot image (~1.03 MB ffboot.bin)...")
+        if args.no_qol:
+            build_argv.append("--no-qol")
+        print("[1/3] Building v2.1 Micro Stage-1 Instant SD-card boot image (~1.03 MB ffboot.bin)...")
         rc = build_v2_sd_boot.main(build_argv)
     if rc != 0:
         return rc

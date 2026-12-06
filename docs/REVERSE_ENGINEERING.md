@@ -159,6 +159,32 @@ All v2.0 code and tables live strictly below `section-0`'s ARMv7 L1 MMU page tab
 - `0x00103000..0x001033FF`: Early rear green LED startup indicator
 - `0x00103400..0x0010363F`: Stage-1/2/3 runtime RAM patcher (`Hook 1/2/3` + `apply_patch_table` with CP15 `DCCMVAC` + `ICIALLU`)
 - `0x00103640..0x00104DFF`: Compact binary `sec5`/`sec6`/`sec7` boot patch tables
-- `0x00104E00..0x001053FF`: Unified ARM32 Engine (6 ISP hooks + `find_by_fsim` + `hook_get_string`)
+- `0x00104E00..0x001053FF`: Unified ARM32 Engine (6 ISP hooks + `find_by_fsim` + `hook_get_string` + `4:3` capture/OVF hooks + WB/Custom QoL hooks)
 - `0x00105400..`: `uint32_t count` + `N × 256 B` (`0x100`) `CustomFilterEntry` structs, followed by 16-byte-aligned UTF-16LE string tables and 12-item `IMAGE SIZE` menu tables (`<= 0x00107C00`, enforced by both builder and verifier).
+
+---
+
+## 9. v2.1: `4:3` (`asp = 0`) Capture Buffer & Viewfinder Framing Fixes
+
+1. **Top-of-Photo Color Noise Fix (`0x0160874C` & `TABLE 4`)**:
+   - The capture JPEG buffer size table at `0x018BFB8C` only defines `asp = 1..3`; querying `asp = 0` returned `0`, causing under-allocated JPEG stream buffers and chroma corruption at the top of `4:3` photos.
+   - `hook_jpeg_bufsize_43` at `0x0160874C` maps `asp == 0` to `asp = 1` (`18.35 MB` L FINE pool) and populates `TABLE 4` (`0x02A9CE20..0x02A9CE46`) with `5328×4000`, `3776×2832`, `2672×2000`, and `640×480`.
+2. **Full `4:3` Viewfinder Framing (LCD / EVF / SmallEVF / ERF / SplitMF / Postview / OVF)**:
+   - Updates `row[0]` pillarbox coordinates across `Table A` (`0x00F4305C..0x00F4322C`), `LiveView` (`0x019C90E4..0x019C9958`), `Table D` (`0x018AD1E8..0x018AD2B4`), `disp16` (`0x018AD598..0x018AD636`), `Table E` (`0x019BF2C4..0x019BF438`), and OVF static bright frame (`0x015A3F18..0x015A3F28`, `x=347..588`, `y=150..329`).
+   - `hook_ovf_parallax_43` at `0x0158A634` scales OVF VFP parallax `width_f` (`r2`) by `0.888f` (`0x3F6353F8`, `5328 / 6000`) whenever `*(uint8_t*)(*(uint32_t*)0x01B4FFB4 + 0x4D) == 0`.
+
+---
+
+## 10. v2.1: WB Shift, Manual Kelvin Persistence & `C1–C7` Auto-Memory Hooks
+
+All persistence uses Fujifilm's own standard user-settings backup APIs (`0x00BB63F4` `write_custom_slot` -> NVRAM `0x0F44 + slot*0x100`), never raw flash writes.
+
+| Patch Site | Section | Stock Word | Hook / Patch | Behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| `0x014C00E8` | `sec6` | `0x0A000027` (`beq 0x014c018c`) | `0xEA000027` (`b 0x014c018c`) | Skips zeroing `bWbTuningRKelvin/BKelvin` when changing Kelvin steps |
+| `0x00BEB740` | `sec5` | `0xEBFF2E2D` (`bl 0x00bb6ffc`) | `hook_custom_kelvin_guard` | Preserves live `bWb_Kelvin` (`0x01122F2B`) when loading a non-Kelvin `C` slot (`*(u8*)0x01122F2A != 8`) |
+| `0x00BEB8FC` | `sec5` | `0xE3540007` (`cmp r4, #7`) | `hook_custom_wbshift_copy` | Saves/loads/resets 24 B WB Shift (`12 modes × (R, B)`) between `LIVE 0x01122F2C` and each slot's reserved 24 B at `C[slot]+0x0A` (`0x01123D7A + slot*0x100`, shadow `+0x1728`) |
+| `0x014B8F24` | `sec6` | `0xEBFFFEE5` (`bl 0x014b8ac0`) | `hook_base_wbshift_restore` | Restores active slot WB Shift when Q-Menu `BASE` snapshot restore cancels a slot preview |
+| `0x00BE24E0` | `sec5` | `0xE8BD88F0` (`pop {r4-r7,fp,pc}`) | `hook_auto_save_custom` | Auto-persists live recipe tweaks (12 custom properties + all 24 WB Shift properties `0x1F3..0x1FE`, `0x200..0x20B`) into active `C1–C7` via `0x00BB6FFC` + `0x00BB63F4` (guarded against factory reset, non-UI callers, Q-Menu `BASE` restore `0x014B8E18..0x014B8F2C`, `EDIT/SAVE CUSTOM SETTING`, and `BASE` slot) |
+
 

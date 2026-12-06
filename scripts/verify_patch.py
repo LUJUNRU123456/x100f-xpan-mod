@@ -260,7 +260,30 @@ def verify_v2_image(ffboot: bytes, patch: dict, manifest: dict, green_led: bool 
         for a, exp_v in exp_wl:
             assert got_u16.get(a) == exp_v, f"4:3 JPEG whitelist mismatch at 0x{a:08x}"
 
-    # 5. Verify custom LUT filter table & optional 6 section-6 ISP hooks
+        # Validate 4:3 JPEG buffer size fix (prevents 0-byte alloc / top-of-photo color noise!)
+        jb_tgt = _decode_arm_b_target(0x0160874C, got_u32[0x0160874C])
+        assert 0x00104E00 <= jb_tgt < 0x00105400, f"Invalid 4:3 JPEG bufsize hook target 0x{jb_tgt:08x}"
+        # Validate 4:3 OVF VFP parallax hook & LiveView/TABLE4 patches
+        ovf_tgt = _decode_arm_b_target(0x0158A634, got_u32[0x0158A634])
+        assert 0x00104E00 <= ovf_tgt < 0x00105400, f"Invalid 4:3 OVF parallax hook target 0x{ovf_tgt:08x}"
+        assert got_u32.get(0x019C9444) == 40 and got_u32.get(0x019C9448) == 40, "Missing LCD 4:3 crop bars"
+        assert got_u32.get(0x019C9540) == 57 and got_u32.get(0x019C9544) == 57, "Missing EVF 4:3 crop bars"
+        assert got_u16.get(0x02A9CE20) == 5328 and got_u16.get(0x02A9CE22) == 4000, "Missing TABLE4 L 4:3"
+
+    # 5. Verify WB Shift / Kelvin / C1-C7 Auto-Memory QoL hooks
+    enable_qol = bool(feats.get("wb_custom_qol", False))
+    if enable_qol:
+        assert got_u32.get(0x014C00E8) == 0xEA000027, (
+            f"WB Kelvin shift-keep patch mismatch at 0x014C00E8: got {got_u32.get(0x014C00E8)}"
+        )
+        for site in (0x00BEB740, 0x00BEB8FC, 0x00BE24E0, 0x014B8F24):
+            assert site in got_u32, f"Missing QoL hook at 0x{site:08x}"
+            tgt = _decode_arm_b_target(site, got_u32[site])
+            assert 0x00104E00 <= tgt < 0x00105400, (
+                f"QoL hook 0x{site:08x} target 0x{tgt:08x} out of engine range"
+            )
+
+    # 6. Verify custom LUT filter table & optional 6 section-6 ISP hooks
     lut_count = struct.unpack_from("<I", ffboot, 0x00105400)[0]
     assert lut_count == len(manifest.get("filters", [])), (
         f"Filter count mismatch: table={lut_count}, manifest={len(manifest.get('filters', []))}"
@@ -278,6 +301,7 @@ def verify_v2_image(ffboot: bytes, patch: dict, manifest: dict, green_led: bool 
         "u16_edits": len(got_u16),
         "u32_edits": len(got_u32),
         "aspect_43": enable_43,
+        "wb_custom_qol": enable_qol,
         "lut_count": lut_count,
         "mmu_headroom": 0x00108000 - len(ffboot),
     }
@@ -306,7 +330,8 @@ def verify_built_directory(out_dir: pathlib.Path, patch_path: pathlib.Path, gree
             f"ffboot.bin ({len(ffboot):,} B / {len(ffboot)/(1024*1024):.2f} MB, "
             f"MMU headroom {stats['mmu_headroom']:,} B), "
             f"{stats['u16_edits']} u16 + {stats['u32_edits']} u32 edits, "
-            f"4:3={'ON' if stats['aspect_43'] else 'OFF'}, LUTs={stats['lut_count']}."
+            f"4:3={'ON' if stats['aspect_43'] else 'OFF'}, "
+            f"QoL={'ON' if stats['wb_custom_qol'] else 'OFF'}, LUTs={stats['lut_count']}."
         )
     elif mode == "micro-fast-sd-boot":
         stats = verify_fast_image(ffboot, patch, green_led=green_led)
