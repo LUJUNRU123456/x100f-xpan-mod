@@ -29,6 +29,7 @@ ROOT_DIR = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 import build_fast_sd_boot  # noqa: E402
+import build_scheme_e      # noqa: E402
 import build_sd_boot       # noqa: E402
 import build_v2_sd_boot    # noqa: E402
 import verify_patch        # noqa: E402
@@ -73,6 +74,16 @@ def main() -> int:
         help="Optional JSON cache path to skip re-fitting unchanged .cube LUTs",
     )
     ap.add_argument(
+        "--true-3dlut",
+        action="store_true",
+        help="v2.2 Scheme E mode: LiveView HW ISP preview + true in-camera 17^3 tetrahedral 3D LUT on still capture (writes LUTS/Lxx.BIN)",
+    )
+    ap.add_argument(
+        "--no-postview",
+        action="store_true",
+        help="With --true-3dlut: skip grading the separate postview preview buffer",
+    )
+    ap.add_argument(
         "--no-43",
         action="store_true",
         help="Disable 4:3 aspect ratio unlock (keep 3:2, 2.35:1, 65:24 with renamed labels)",
@@ -111,6 +122,13 @@ def main() -> int:
         print("ERROR: --lut / --lut-config are only supported in v2.0 mode (omit --v1-fast / --full).", file=sys.stderr)
         return 2
 
+    if args.true_3dlut and (args.v1_fast or args.full):
+        print("ERROR: --true-3dlut cannot be combined with --v1-fast / --full.", file=sys.stderr)
+        return 2
+    if args.true_3dlut and not (args.lut or args.lut_config):
+        print("ERROR: --true-3dlut requires at least one --lut or --lut-config.", file=sys.stderr)
+        return 2
+
     build_argv = [str(dat_path), str(out_dir), "--patch", str(patch_path)]
     if args.no_green_led:
         build_argv.append("--no-green-led")
@@ -121,6 +139,17 @@ def main() -> int:
     elif args.v1_fast:
         print("[1/3] Building legacy v1.0 Micro Stage-1 Fast SD-card boot image (1.02 MB ffboot.bin)...")
         rc = build_fast_sd_boot.main(build_argv)
+    elif args.true_3dlut:
+        for spec in args.lut:
+            build_argv.extend(["--lut", spec])
+        if args.lut_config:
+            build_argv.extend(["--lut-config", args.lut_config])
+        if args.lut_cache:
+            build_argv.extend(["--lut-cache", args.lut_cache])
+        if args.no_postview:
+            build_argv.append("--no-postview")
+        print("[1/3] Building v2.2 True 3D LUT (Scheme E) SD-card boot image (~1.03 MB ffboot.bin + LUTS/)...")
+        rc = build_scheme_e.main(build_argv)
     else:
         for spec in args.lut:
             build_argv.extend(["--lut", spec])
@@ -138,11 +167,22 @@ def main() -> int:
         return rc
 
     print("\n[2/3] Running post-build binary & static verification...")
-    verify_patch.verify_built_directory(out_dir, patch_path, green_led=not args.no_green_led)
+    if args.true_3dlut:
+        boot_bytes = (out_dir / "ffboot.bin").read_bytes()
+        sys_bytes = (out_dir / "ffsys.bin").read_bytes()
+        lut_files = sorted((out_dir / "LUTS").glob("L*.BIN"))
+        assert len(sys_bytes) == 2048, f"Unexpected ffsys.bin size: {len(sys_bytes)}"
+        assert len(boot_bytes) <= 0x00108000, f"ffboot.bin overflows MMU limit: {len(boot_bytes)}"
+        assert len(lut_files) > 0, "No LUTS/L*.BIN files generated!"
+        print(f"  PASS: ffsys.bin={len(sys_bytes)} B, ffboot.bin={len(boot_bytes)} B, LUTS={len(lut_files)} files")
+    else:
+        verify_patch.verify_built_directory(out_dir, patch_path, green_led=not args.no_green_led)
 
-    print("\n[3/3] Ready! Copy these two files to the root of a FAT32 SD card:")
+    print("\n[3/3] Ready! Copy these files to the root of a FAT32 SD card:")
     print(f"  - {out_dir / 'ffsys.bin'}")
     print(f"  - {out_dir / 'ffboot.bin'}")
+    if args.true_3dlut:
+        print(f"  - {out_dir / 'LUTS'} (copy the LUTS/ folder as-is)")
     print("\nHow to boot on Fujifilm X100F (v2.12):")
     print("  1. Insert the FAT32 SD card with ffsys.bin and ffboot.bin in the root folder.")
     print("  2. Press & hold the Rear Command Dial (inward) + top Metering button, then switch ON.")
